@@ -5,7 +5,7 @@
 ### A cloud-native **Inventory & Supply Chain Management Platform**
 ### built with a Java Spring Boot microservices architecture.
 
-[![CI](https://github.com/YOUR_USERNAME/atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USERNAME/atlas/actions)
+[![CI](https://github.com/shvetgharework/atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/shvetgharework/atlas/actions)
 [![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.5-brightgreen?logo=springboot)](https://spring.io/projects/spring-boot)
 [![Docker](https://img.shields.io/badge/Docker-Compose-blue?logo=docker)](https://www.docker.com/)

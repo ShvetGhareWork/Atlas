@@ -1,1 +1,9 @@
+C:\Atlas\atlas-platform\ai-optimizer-service\src\main\java\com\atlas\dto\AllocationRequest.java
+C:\Atlas\atlas-platform\ai-optimizer-service\src\main\java\com\atlas\controller\OptimizerController.java
+C:\Atlas\atlas-platform\ai-optimizer-service\src\main\java\com\atlas\dto\ReorderThresholdRequest.java
+C:\Atlas\atlas-platform\ai-optimizer-service\src\main\java\com\atlas\kafka\DemandEventConsumer.java
+C:\Atlas\atlas-platform\ai-optimizer-service\src\main\java\com\atlas\service\OptimizerService.java
+C:\Atlas\atlas-platform\ai-optimizer-service\src\main\java\com\atlas\dto\AllocationResponse.java
+C:\Atlas\atlas-platform\ai-optimizer-service\src\main\java\com\atlas\dto\DemandStatsResponse.java
 C:\Atlas\atlas-platform\ai-optimizer-service\src\main\java\com\atlas\AiOptimizerServiceApplication.java
+C:\Atlas\atlas-platform\ai-optimizer-service\src\main\java\com\atlas\dto\ReorderThresholdResponse.java
