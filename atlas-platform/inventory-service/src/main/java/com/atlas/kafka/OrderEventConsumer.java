@@ -3,18 +3,16 @@ package com.atlas.kafka;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 
-import com.atlas.events.OrderCreatedEvent;
+import com.atlas.common.events.OrderCreatedEvent;
 import com.atlas.service.InventoryService;
 
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OrderEventConsumer {
-
-    private static final Logger log = LoggerFactory.getLogger(OrderEventConsumer.class);
 
     private final InventoryService inventoryService;
 

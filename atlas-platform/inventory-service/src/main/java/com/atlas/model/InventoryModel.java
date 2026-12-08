@@ -9,13 +9,13 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
 
 @Entity
 @Table(name = "inventory")
-@Data 
+@Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class InventoryModel implements java.io.Serializable {
@@ -33,6 +33,10 @@ public class InventoryModel implements java.io.Serializable {
     @Column(nullable = false)
     private Integer quantity;
 
-    @Version // for optimistic locking.if two users try to update at the same time, the second one will get an error.
+    private String warehouseId = "WH-DEFAULT";
+
+    private Integer reorderThreshold = 10;
+
+    @Version
     private long version;
 }

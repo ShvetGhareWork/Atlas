@@ -10,6 +10,7 @@ scrape_configs:
           - 'order-service:8081'
           - 'identity-service:8082'
           - 'inventory-service:8083'
+          - 'ai-optimizer-service:8085'
     relabel_configs:
       - source_labels: [__address__]
         target_label: instance

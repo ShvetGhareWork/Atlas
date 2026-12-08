@@ -1,10 +1,14 @@
 package com.atlas.service;
 
+import com.atlas.common.events.OrderCreatedEvent;
+import com.atlas.common.events.OrderItemEvent;
+import com.atlas.common.exception.InsufficientStockException;
+import com.atlas.common.exception.ResourceNotFoundException;
+import com.atlas.dto.InventoryCheckResponse;
 import com.atlas.dto.OrderLineItemsDto;
 import com.atlas.dto.OrderLineItemsResponse;
 import com.atlas.dto.OrderRequest;
 import com.atlas.dto.OrderResponse;
-import com.atlas.events.OrderCreatedEvent;
 import com.atlas.kafka.OrderEventProducer;
 import com.atlas.model.OrderLineItems;
 import com.atlas.model.OrderModel;
@@ -15,6 +19,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Optional;
@@ -33,26 +39,31 @@ public class OrderService {
 
     @CircuitBreaker(name = "inventory", fallbackMethod = "fallbackInventory")
     public OrderResponse placeOrder(OrderRequest request) {
-        // Synchronous check with Inventory Service
-        boolean allInStock = request.getOrderLineItemsDtoList().stream()
-                .allMatch(item -> {
-                    Boolean isInStock = webClientBuilder.build().get()
-                            .uri("http://inventory-service/inventory/" + item.getSkuCode())
-                            .retrieve()
-                            .bodyToMono(Object.class) // Checking if it exists/available
-                            .map(obj -> true)
-                            .defaultIfEmpty(false)
-                            .block();
-                    return isInStock != null && isInStock;
-                });
+        return placeOrder(request, null);
+    }
 
-        if (!allInStock) {
-            throw new RuntimeException("One or more products are out of stock");
+    @CircuitBreaker(name = "inventory", fallbackMethod = "fallbackInventory")
+    public OrderResponse placeOrder(OrderRequest request, String authenticatedUsername) {
+        for (OrderLineItemsDto item : request.getOrderLineItemsDtoList()) {
+            InventoryCheckResponse stock = webClientBuilder.build().get()
+                    .uri("http://inventory-service/inventory/" + item.getSkuCode())
+                    .retrieve()
+                    .bodyToMono(InventoryCheckResponse.class)
+                    .onErrorResume(WebClientResponseException.NotFound.class, ex -> Mono.empty())
+                    .block();
+
+            if (stock == null || stock.getQuantity() == null || stock.getQuantity() < item.getQuantity()) {
+                throw new InsufficientStockException("Insufficient stock for SKU: " + item.getSkuCode());
+            }
         }
+
+        String resolvedUserId = (request.getUserId() != null && !request.getUserId().isBlank())
+                ? request.getUserId()
+                : authenticatedUsername;
 
         OrderModel order = new OrderModel();
         order.setOrderId(UUID.randomUUID().toString());
-        order.setUserId(request.getUserId());
+        order.setUserId(resolvedUserId);
 
         List<OrderLineItems> orderLineItems = request.getOrderLineItemsDtoList()
                 .stream()
@@ -65,25 +76,32 @@ public class OrderService {
         OrderModel savedOrder = orderRepository.save(order);
         log.info("Order saved to DB: {}", savedOrder.getOrderId());
 
-        if (!orderLineItems.isEmpty()) {
-            OrderLineItems firstItem = orderLineItems.get(0);
-            OrderCreatedEvent event = new OrderCreatedEvent(
-                    savedOrder.getOrderId(),
-                    savedOrder.getUserId(),
-                    firstItem.getSkuCode(),
-                    firstItem.getQuantity(),
-                    savedOrder.getOrderStatus()
-            );
-            orderEventProducer.publishOrderCreatedEvent(event);
-        }
+        List<OrderItemEvent> itemEvents = orderLineItems.stream()
+                .map(line -> new OrderItemEvent(line.getSkuCode(), line.getQuantity()))
+                .collect(Collectors.toList());
+
+        OrderCreatedEvent event = new OrderCreatedEvent(
+                savedOrder.getOrderId(),
+                savedOrder.getUserId(),
+                itemEvents,
+                savedOrder.getOrderStatus()
+        );
+        orderEventProducer.publishOrderCreatedEvent(event);
 
         return mapToResponse(savedOrder);
     }
 
-    public OrderResponse fallbackInventory(OrderRequest request, RuntimeException runtimeException) {
-        log.error("Circuit Breaker Triggered for Inventory Service: {}", runtimeException.getMessage());
+    public OrderResponse fallbackInventory(OrderRequest request, Throwable throwable) {
+        return fallbackInventory(request, null, throwable);
+    }
+
+    public OrderResponse fallbackInventory(OrderRequest request, String authenticatedUsername, Throwable throwable) {
+        if (throwable instanceof InsufficientStockException ex) {
+            throw ex;
+        }
+        log.error("Circuit Breaker Triggered for Inventory Service: {}", throwable.getMessage());
         OrderResponse response = new OrderResponse();
-        response.setOrderStatus("FAILED: Inventory Service is currently down. Please try again in a few moments.");
+        response.setOrderStatus("SERVICE_UNAVAILABLE");
         return response;
     }
 
@@ -91,6 +109,24 @@ public class OrderService {
     public Optional<OrderResponse> getOrderById(String orderId) {
         return orderRepository.findByOrderId(orderId)
                 .map(this::mapToResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getOrders(String userId) {
+        List<OrderModel> orders = (userId != null && !userId.isBlank())
+                ? orderRepository.findByUserId(userId)
+                : orderRepository.findAll();
+        return orders.stream().map(this::mapToResponse).collect(Collectors.toList());
+    }
+
+    public OrderResponse cancelOrder(String orderId) {
+        OrderModel order = orderRepository.findByOrderId(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + orderId));
+        if ("CONFIRMED".equalsIgnoreCase(order.getOrderStatus()) || "PENDING".equalsIgnoreCase(order.getOrderStatus())) {
+            order.setOrderStatus("CANCELLED");
+            order = orderRepository.save(order);
+        }
+        return mapToResponse(order);
     }
 
     private OrderLineItems mapToEntity(OrderLineItemsDto dto) {

@@ -1,2 +1,11 @@
+com\atlas\common\events\StockAlertEvent.class
 com\atlas\common\dto\ErrorResponse.class
+com\atlas\common\exception\UnauthorizedException.class
+com\atlas\common\events\OrderCreatedEvent.class
 com\atlas\common\exception\GlobalExceptionHandler.class
+com\atlas\common\exception\ResourceNotFoundException.class
+com\atlas\common\exception\DuplicateResourceException.class
+com\atlas\common\exception\InsufficientStockException.class
+com\atlas\common\events\OrderItemEvent.class
+com\atlas\common\events\InventoryReservationFailedEvent.class
+com\atlas\common\events\InventoryReservedEvent.class

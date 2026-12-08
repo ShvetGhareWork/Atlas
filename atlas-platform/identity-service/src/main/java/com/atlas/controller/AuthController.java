@@ -1,45 +1,58 @@
 package com.atlas.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
+import java.util.Map;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.atlas.model.User;
+import com.atlas.common.exception.UnauthorizedException;
 import com.atlas.dto.AuthRequest;
+import com.atlas.dto.AuthResponse;
+import com.atlas.dto.RegisterRequest;
 import com.atlas.service.AuthService;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/auth")
+@RequiredArgsConstructor
 public class AuthController {
 
-    @Autowired
-    private AuthenticationManager authenticationManager;
-    
-    @Autowired
-    private AuthService authService;
+    private final AuthService authService;
 
     @PostMapping("/register")
-    public String addNewUser(@RequestBody User user){
-        return authService.saveUser(user);
+    public ResponseEntity<Map<String, String>> addNewUser(@Valid @RequestBody RegisterRequest request) {
+        String message = authService.registerUser(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("message", message));
     }
 
     @PostMapping("/login")
-public String getToken(@RequestBody AuthRequest request) {
-    // 1. This uses your CustomUserDetailsService behind the scenes to check the DB
-    Authentication authenticate = authenticationManager.authenticate(
-        new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
-    );
-
-    // 2. If the password matches the BCrypt hash in the DB, generate the token
-    if (authenticate.isAuthenticated()) {
-        return authService.generateToken(request.getUsername());
-    } else {
-        throw new RuntimeException("Invalid access - check your credentials");
+    public ResponseEntity<AuthResponse> getToken(@Valid @RequestBody AuthRequest request) {
+        return ResponseEntity.ok(authService.login(request));
     }
-}
+
+    @GetMapping("/validate")
+    public ResponseEntity<Map<String, String>> validateToken(@RequestParam("token") String token) {
+        String username = authService.validateToken(token);
+        return ResponseEntity.ok(Map.of("valid", "true", "username", username));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Map<String, String>> logout(
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            throw new UnauthorizedException("Missing or invalid Authorization header");
+        }
+        String token = authHeader.substring(7);
+        authService.logout(token);
+        return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
+    }
 }

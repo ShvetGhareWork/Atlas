@@ -1,2 +1,11 @@
 C:\Atlas\atlas-platform\common-library\src\main\java\com\atlas\common\exception\GlobalExceptionHandler.java
+C:\Atlas\atlas-platform\common-library\src\main\java\com\atlas\common\exception\InsufficientStockException.java
+C:\Atlas\atlas-platform\common-library\src\main\java\com\atlas\common\events\StockAlertEvent.java
+C:\Atlas\atlas-platform\common-library\src\main\java\com\atlas\common\events\InventoryReservedEvent.java
+C:\Atlas\atlas-platform\common-library\src\main\java\com\atlas\common\events\OrderItemEvent.java
+C:\Atlas\atlas-platform\common-library\src\main\java\com\atlas\common\exception\UnauthorizedException.java
 C:\Atlas\atlas-platform\common-library\src\main\java\com\atlas\common\dto\ErrorResponse.java
+C:\Atlas\atlas-platform\common-library\src\main\java\com\atlas\common\exception\DuplicateResourceException.java
+C:\Atlas\atlas-platform\common-library\src\main\java\com\atlas\common\events\OrderCreatedEvent.java
+C:\Atlas\atlas-platform\common-library\src\main\java\com\atlas\common\exception\ResourceNotFoundException.java
+C:\Atlas\atlas-platform\common-library\src\main\java\com\atlas\common\events\InventoryReservationFailedEvent.java

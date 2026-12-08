@@ -8,7 +8,7 @@ spring:
     name: inventory-service
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:7777/inventorydb?options=-c%20timezone=UTC}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:7779/inventorydb?options=-c%20timezone=UTC}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
     password: ${SPRING_DATASOURCE_PASSWORD:Omganesh2006}
     driver-class-name: org.postgresql.Driver
@@ -33,14 +33,14 @@ spring:
 
   data:
     redis:
-      host: redis
-      port: 6379
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
 
   cache:
     type: redis
     redis:
-      time-to-live: 300000  # 5 minutes in milliseconds
-      
+      time-to-live: 300000
+
 eureka:
   client:
     service-url:
@@ -59,7 +59,7 @@ management:
       probability: 1.0
   zipkin:
     tracing:
-      endpoint: http://localhost:9411/api/v2/spans
+      endpoint: ${MANAGEMENT_ZIPKIN_TRACING_ENDPOINT:http://localhost:9411/api/v2/spans}
 
 logging:
   pattern:
